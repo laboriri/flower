@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Flowers for Yam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;500;600&display=swap">
+<style>
+  /* Layout: full-window flowers made of circling particles, pinned title on top, one button at the bottom */
+  :root {
+    --bg: #1d0e1a;
+    --bg-glow: #42183a;
+    --ink: #fde8f0;
+    --muted: #e3b2c8;
+    --accent: #ff8ab6;
+    --line: rgba(255, 170, 205, 0.28);
+    --script: 'Great Vibes', 'Brush Script MT', 'Segoe Script', cursive;
+    --body: 'Quicksand', 'Segoe UI', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image: radial-gradient(110% 70% at 50% 40%, var(--bg-glow), var(--bg) 72%);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 48px;
+  }
+  canvas#bouquet {
+    position: fixed; inset: 0; z-index: 0;
+    display: block; width: 100%; height: 100%;
+    touch-action: pan-y; cursor: grab;
+  }
+  canvas#bouquet:active { cursor: grabbing; }
+  main { position: relative; z-index: 1; pointer-events: none; text-align: center; }
+  h1 {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2; margin: 0;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    font-family: var(--script);
+    font-weight: 400;
+    font-size: clamp(46px, 11vw, 80px);
+    line-height: 1.05;
+    color: var(--accent);
+    text-wrap: balance;
+    text-shadow: 0 2px 14px var(--bg), 0 0 4px var(--bg);
+    pointer-events: none;
+  }
+  .make-real {
+    position: fixed; z-index: 2; left: 50%; transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+    pointer-events: auto;
+    font: 600 16px var(--body);
+    letter-spacing: 0.02em;
+    padding: 13px 28px;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 6px 24px rgba(255, 138, 182, 0.35);
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+  }
+  .make-real.show { opacity: 1; visibility: visible; transition: opacity 0.6s ease, visibility 0s; }
+  .make-real:hover { filter: brightness(1.08); }
+  .make-real:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .look {
+    position: fixed; inset: 0; z-index: 3; margin: 0;
+    display: flex; flex-wrap: wrap; gap: 0.25em; align-items: center; justify-content: center; text-align: center;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    font-family: var(--script); font-weight: 400;
+    font-size: clamp(52px, 14vw, 120px); line-height: 1;
+    color: var(--ink);
+    text-shadow: 0 0 18px var(--accent), 0 0 40px var(--bg), 0 4px 30px var(--bg);
+    pointer-events: none;
+    opacity: 0; transform: scale(0.92);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  .look.show { opacity: 1; transform: scale(1); }
+  .look .arrow { font-family: var(--body); font-size: 0.6em; color: var(--accent); display: inline-block; }
+  .look.show .arrow { animation: nudge 1.1s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-0.35em); } }
+  @media (prefers-reduced-motion: reduce) {
+    .make-real, .make-real.show, .look { transition: none; }
+    .look.show .arrow { animation: none; }
+  }
+
+  /* ===== Activity journey before the bouquet ===== */
+  .journey {
+    position: fixed; inset: 0; z-index: 10; overflow-y: auto; overflow-x: hidden;
+    background-color: var(--bg);
+    background-image: radial-gradient(110% 70% at 50% 40%, var(--bg-glow), var(--bg) 72%);
+    color: var(--ink); font-family: var(--body);
+    transition: opacity 0.9s ease, visibility 0s linear 0.9s;
+  }
+  .journey.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  .journey * { box-sizing: border-box; }
+  .j-petals {
+    position: sticky; top: 0; z-index: 2; display: flex; justify-content: center; gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 8px; font-size: 20px;
+    background: linear-gradient(var(--bg) 60%, transparent);
+  }
+  .j-petals span { filter: grayscale(1) brightness(0.7); opacity: 0.4; transition: all 0.5s ease; }
+  .j-petals span.on { filter: none; opacity: 1; transform: scale(1.2); }
+  .j-screen {
+    min-height: calc(100dvh - 60px); max-width: 520px; margin: 0 auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    padding: 12px max(20px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 32px);
+    text-align: center; animation: j-in 0.5s ease;
+  }
+  @keyframes j-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .j-title { margin: 0; font-family: var(--script); font-weight: 400; color: var(--accent);
+    font-size: clamp(42px, 11vw, 62px); line-height: 1.05; text-wrap: balance; }
+  .j-h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+  .j-sub { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.5; max-width: 34ch; }
+  .j-msg { margin: 0; min-height: 1.5em; font-size: 15px; font-weight: 500; color: var(--accent); }
+  .j-small { font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline;
+    font-family: var(--body); cursor: pointer; padding: 10px; }
+  .j-btn {
+    font: 600 16px var(--body); letter-spacing: 0.02em; padding: 13px 28px; min-height: 46px;
+    color: var(--bg); background: var(--accent); border: none; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 6px 24px rgba(255, 138, 182, 0.35);
+  }
+  .j-btn:hover { filter: brightness(1.08); }
+  .j-btn:disabled { opacity: 0.6; cursor: default; }
+  .journey button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .j-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .shake { animation: j-shake 0.4s ease; }
+  @keyframes j-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+  /* loading */
+  .j-bar { width: min(300px, 80vw); height: 12px; border-radius: 99px; background: rgba(255,170,205,0.15); overflow: hidden; border: 1px solid var(--line); }
+  .j-bar div { height: 100%; width: 0; background: linear-gradient(90deg, #f06292, var(--accent)); border-radius: 99px; transition: width 0.4s ease; }
+  .j-pct { margin: 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* verification */
+  .j-captcha { width: min(360px, 100%); background: #fff6f9; color: #2a1024; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
+  .j-cap-head { background: var(--accent); color: #2a1024; padding: 14px 16px; text-align: left; display: grid; gap: 2px; }
+  .j-cap-head span { font-size: 13px; }
+  .j-cap-head b { font-size: 19px; }
+  .j-cap-q { margin: 14px 16px 10px; font-size: 15px; text-align: left; line-height: 1.4; }
+  .j-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 12px; }
+  .j-tile { position: relative; aspect-ratio: 1; border: 0; border-radius: 10px; background: #fde0ec; color: #5a1f45;
+    font: 500 12px/1.25 var(--body); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 4px; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .j-emoji { font-size: 28px; line-height: 1; }
+  .j-tile[aria-pressed="true"] { transform: scale(0.9); box-shadow: 0 0 0 3px #d81b60; }
+  .j-tile[aria-pressed="true"]::after { content: "✓"; position: absolute; top: -6px; left: -6px; width: 22px; height: 22px;
+    border-radius: 50%; background: #d81b60; color: #fff; font-size: 13px; display: grid; place-items: center; }
+  #jV1 .j-msg, #jV2 .j-msg { color: #c2185b; padding: 6px 16px 0; }
+  #jV2 .j-msg:not(:empty) { padding-bottom: 20px; line-height: 1.45; }
+  #jV1 .j-btn, #jV2 .j-row { margin: 4px 0 18px; }
+  #jV2 .j-btn { color: #fff6f9; background: #d81b60; }
+
+  /* code */
+  .j-dots { display: flex; gap: 14px; justify-content: center; }
+  .j-dots span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--accent); transition: background 0.15s; }
+  .j-dots span.on { background: var(--accent); }
+  .j-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; justify-content: center; }
+  .j-pad button { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line);
+    background: rgba(255,170,205,0.1); color: var(--ink); font: 500 26px var(--body); cursor: pointer; }
+  .j-pad button:active { background: rgba(255,170,205,0.3); }
+  .j-hint { margin: 0; font-size: 15px; color: var(--ink); background: rgba(255,170,205,0.12); border: 1px dashed var(--line);
+    border-radius: 12px; padding: 8px 14px; }
+
+  /* quiz */
+  .j-count { margin: 0; font-size: 14px; color: var(--muted); }
+  .j-opts { display: grid; gap: 10px; width: min(380px, 100%); }
+  .j-opt { text-align: left; font: 500 16px var(--body); color: var(--ink); background: rgba(255,255,255,0.06);
+    border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; min-height: 50px; cursor: pointer;
+    transition: background 0.2s, opacity 0.2s; }
+  .j-opt.right { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .j-opt.wrong { opacity: 0.4; text-decoration: line-through; }
+  .j-opt.pick { display: flex; align-items: center; gap: 12px; }
+  .j-opt.pick::before { content: ""; flex: none; width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--accent); }
+  .j-opt.pick[aria-pressed="true"] { background: rgba(255, 138, 182, 0.22); border-color: var(--accent); }
+  .j-opt.pick[aria-pressed="true"]::before { content: "✓"; background: var(--accent); color: var(--bg); font-size: 14px; font-weight: 700;
+    display: grid; place-items: center; }
+  .j-opt.pick.right { color: var(--bg); }
+  .j-opts .j-count { text-align: center; }
+  #jQSubmit { justify-self: center; margin-top: 6px; }
+
+  /* hidden flowers */
+  .j-scene { position: relative; width: min(100%, 440px); height: min(56dvh, 500px); border-radius: 20px; overflow: hidden;
+    background: linear-gradient(#12071a, #2d1231 60%, #3b1838); border: 1px solid var(--line); }
+  .j-moon { position: absolute; right: 12%; top: 8%; width: 56px; height: 56px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff8e6, #f3dcb8); box-shadow: 0 0 40px rgba(255,240,210,0.45); }
+  .j-star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: j-twinkle 3s ease-in-out infinite; }
+  @keyframes j-twinkle { 50% { opacity: 0.2; } }
+  .j-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 45%; }
+  .j-hid { position: absolute; width: 44px; height: 44px; padding: 13px; transform: translate(-50%, -50%);
+    background: none; border: 0; color: #ff8ab6; opacity: 0.4; cursor: pointer;
+    transition: transform 0.4s ease, opacity 0.4s ease, filter 0.4s ease; }
+  .j-hid svg { width: 100%; height: 100%; display: block; }
+  .j-hid.found { opacity: 1; transform: translate(-50%, -50%) scale(1.8); filter: drop-shadow(0 0 4px #ff8ab6); cursor: default; }
+  .j-hid.glow { animation: j-glow 1.2s ease-in-out infinite; }
+  @keyframes j-glow { 50% { opacity: 1; filter: drop-shadow(0 0 6px #ffd1e3); } }
+
+  /* scratch card */
+  .j-ticket { width: min(340px, 100%); background: linear-gradient(135deg, #ffe1ec, #f2b3cc); border-radius: 18px; padding: 16px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4); color: #5a1f45; }
+  .j-ticket p { margin: 0 0 12px; font-weight: 600; font-size: 15px; }
+  .j-scratch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .j-cell { position: relative; aspect-ratio: 1; border-radius: 12px; background: #fff6f9; display: grid; place-items: center;
+    font-size: 40px; overflow: hidden; }
+  .j-cell canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; transition: opacity 0.4s ease; }
+  .j-cell.open canvas { opacity: 0; pointer-events: none; }
+  .j-cell.open[data-s="💐"] { box-shadow: inset 0 0 0 3px #d81b60; }
+
+  /* love letter */
+  .j-env-wrap { perspective: 900px; padding-top: 20px; }
+  .j-env { position: relative; width: min(300px, 82vw); aspect-ratio: 3 / 2; background: #c9668f; border-radius: 10px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.45); }
+  .j-pocket { position: absolute; inset: 0; z-index: 2; background: #f2b3cc; border-radius: 10px;
+    clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%); }
+  .j-flap { position: absolute; left: 0; right: 0; top: 0; height: 58%; z-index: 3; background: #e796b8; border-radius: 10px 10px 0 0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; transition: transform 0.7s ease 0.25s; }
+  .j-seal { position: absolute; left: 50%; top: 58%; z-index: 4; width: 60px; height: 60px; transform: translate(-50%, -50%);
+    border-radius: 50%; border: 0; cursor: pointer; color: #ffe1ec; font: 400 34px/1 var(--script);
+    background: radial-gradient(circle at 35% 30%, #ec407a, #a8114a); box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+    animation: j-pulse 1.6s ease-in-out infinite; transition: transform 0.35s ease, opacity 0.35s ease; }
+  @keyframes j-pulse { 50% { transform: translate(-50%, -50%) scale(1.08); } }
+  .j-env.open .j-seal { animation: none; transform: translate(-50%, -50%) scale(1.7); opacity: 0; pointer-events: none; }
+  .j-env.open .j-flap { transform: rotateX(180deg); }
+  .j-letter { width: min(420px, 100%); background: #fff6f9; color: #3a1530; border-radius: 14px; padding: 26px 24px 28px;
+    text-align: left; box-shadow: 0 14px 40px rgba(0,0,0,0.45); transform-origin: top; }
+  .j-letter.in { animation: j-unfold 0.8s ease; }
+  @keyframes j-unfold { from { opacity: 0; transform: scaleY(0.4) translateY(30px); } to { opacity: 1; transform: none; } }
+  .j-letter p { margin: 0 0 14px; font-size: 16px; line-height: 1.65; }
+  .j-letter .j-greet, .j-letter .j-sign { font-family: var(--script); font-size: 36px; line-height: 1.1; color: #c2185b; }
+  .j-letter .j-close { margin: 20px 0 0; }
+  .j-letter .j-btn { display: block; margin: 22px auto 0; }
+
+  /* smile camera */
+  .j-cam { display: grid; justify-items: center; gap: 10px; }
+  .j-cam-frame { position: relative; width: min(220px, 60vw); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+    border: 3px solid var(--accent); box-shadow: 0 0 30px rgba(255, 138, 182, 0.4); background: #000;
+    transition: border-color 0.4s, box-shadow 0.4s; }
+  .j-cam-frame video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+  .j-cam-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .j-cam-frame.smiled { border-color: #fff6c9; box-shadow: 0 0 50px #ffd1e3; }
+  .j-cam-frame.smiled .j-cam-flash { animation: j-flash 0.7s ease; }
+  @keyframes j-flash { from { opacity: 0.8; } to { opacity: 0; } }
+  .j-meter { width: min(220px, 60vw); height: 8px; border-radius: 99px; background: rgba(255, 170, 205, 0.15); overflow: hidden; }
+  .j-meter div { height: 100%; width: 0; background: linear-gradient(90deg, #f06292, #fff6c9); transition: width 0.2s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .j-screen, .j-letter.in, .j-star, .j-hid.glow, .j-seal, .shake { animation: none !important; }
+    .journey, .j-flap, .j-bar div { transition: none; }
+  }
+
+</style>
+</head>
+<body>
+
+<canvas id="bouquet" aria-label="Pink flowers: lilies and thumbelinas in a pink paper wrap with a ribbon, made of tiny particles that circle around their places"></canvas>
+
+<main>
+  <h1>For my baby, Yam</h1>
+</main>
+
+<div id="journey" class="journey">
+  <div class="j-petals" id="jPetals" aria-label="Progress"></div>
+
+  <section class="j-screen" data-step="loading" hidden>
+    <h2 class="j-title">Hi Yam</h2>
+    <p class="j-sub" id="jLoadText" aria-live="polite">Loading something special for you…</p>
+    <div class="j-bar"><div id="jBar"></div></div>
+    <p class="j-pct" id="jPct">0%</p>
+    <div class="j-cam" id="jCam" hidden>
+      <div class="j-cam-frame" id="jCamFrame"><video id="jVideo" playsinline muted autoplay></video><div class="j-cam-flash"></div></div>
+      <div class="j-meter" aria-hidden="true"><div id="jMeter"></div></div>
+      <p class="j-count" id="jCamStatus" aria-live="polite"></p>
+    </div>
+    <button type="button" class="j-btn" id="jCamBtn" hidden>Turn on camera 📸</button>
+    <button type="button" class="j-btn" id="jSmiled" hidden>I smiled 😊</button>
+    <button type="button" class="j-small" id="jSkipCam" hidden>Camera not working? Tap here</button>
+  </section>
+
+  <section class="j-screen" data-step="verify" hidden>
+    <div class="j-captcha">
+      <div class="j-cap-head"><span>🔒 Security check</span><b>Prove you're really Yam</b></div>
+      <div id="jV2">
+        <p class="j-cap-q">Answer honestly to continue: are you cute?</p>
+        <div class="j-row"><button type="button" class="j-btn" data-a="yes">Yes</button><button type="button" class="j-btn" data-a="no">No</button></div>
+        <p class="j-msg" id="jV2Msg" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="j-screen" data-step="code" hidden>
+    <h2 class="j-title">Final security step</h2>
+    <p class="j-sub">Enter the secret code 🔐</p>
+    <div class="j-dots" id="jDots"></div>
+    <p class="j-msg" id="jCMsg" aria-live="polite"></p>
+    <p class="j-hint" id="jHint" hidden></p>
+    <div class="j-pad" id="jPad"></div>
+  </section>
+
+  <section class="j-screen" data-step="quiz" hidden>
+    <h2 class="j-title">How well do you know us?</h2>
+    <p class="j-count" id="jQCount"></p>
+    <p class="j-h2" id="jQ"></p>
+    <div class="j-opts" id="jOpts"></div>
+    <p class="j-msg" id="jQMsg" aria-live="polite"></p>
+  </section>
+
+  <section class="j-screen" data-step="scratch" hidden>
+    <h2 class="j-title">Scratch to win</h2>
+    <div class="j-ticket">
+      <p>Find 3 matching flowers 💐 to win a prize</p>
+      <div class="j-scratch" id="jScratch"></div>
+    </div>
+    <p class="j-msg" id="jSMsg" aria-live="polite"></p>
+    <button type="button" class="j-btn" id="jClaim" hidden>Claim my prize</button>
+    <button type="button" class="j-small" id="jRevealAll">Can't scratch? Reveal all</button>
+  </section>
+
+  <section class="j-screen" data-step="letter" hidden>
+    <p class="j-sub" id="jLetterIntro">One last thing… a letter for you</p>
+    <div class="j-env-wrap" id="jEnvWrap">
+      <div class="j-env" id="jEnv">
+        <div class="j-flap"></div>
+        <div class="j-pocket"></div>
+        <button type="button" class="j-seal" id="jSeal" aria-label="Break the seal">Y</button>
+      </div>
+    </div>
+    <p class="j-sub" id="jSealHint">Tap the seal to open</p>
+    <article class="j-letter" id="jLetter" hidden></article>
+  </section>
+</div>
+
+
+<script>
+(() => {
+  // ===== Settings =====
+  const SETTINGS = {
+    orbit: 0.015,       // how wide wrap/ribbon/leaf particles circle around their own spot
+    flowerOrbit: 0.005, // how wide flower particles circle (small = sharp flowers)
+    orbitSpeed: 3.5,    // how fast the particles circle (the flowers themselves never turn)
+    dragStir: 6,        // how much a swipe stirs the particles along their circles
+    cameraDist: 3,      // perspective strength
+    heartShare: 0.06,   // share of lily particles drawn as tiny hearts
+  };
+
+  // ===== The flowers: add a flower by adding one entry (and a builder below if it's a new type) =====
+  // phi = how far down from the top of the dome (0 = very top, 90 = side), in degrees
+  const BOUQUET = [
+    { type: 'leaf',       size: 0.12,  reach: 1.08, rings: [{ phi: 100, count: 9, offset: 12 }] },
+    { type: 'thumbelina', size: 0.064, reach: 1.0,  rings: [{ phi: 90, count: 7, offset: 0 }, { phi: 66, count: 7, offset: 26 }] },
+    { type: 'lily',       size: 0.15,  reach: 0.95, rings: [{ phi: 0, count: 1 }, { phi: 40, count: 4, offset: 45 }] },
+  ];
+  const PALETTES = {
+    lily: [
+      { base: '#d93b76', mid: '#f59abd', edge: '#fff3f7', spot: '#8f1846' },
+      { base: '#e2508a', mid: '#f8b1cb', edge: '#fff6f9', spot: '#9c1f4f' },
+    ],
+    thumbelina: [
+      ['#ff5c9a', '#ffa8c9'], ['#f06292', '#ffc2d8'], ['#ff7aa8', '#ffd6e5'],
+      ['#e94b86', '#ff9cc4'], ['#ff9ec0', '#ffe3ee'],
+    ],
+    leaf: [['#2f6b34', '#5e9e4f'], ['#2a5f30', '#4f8f45']],
+  };
+  const WRAP = { left: ['#ffe1ec', '#f0a9c5'], right: ['#f2b3cc', '#d9799f'], tail: '#e796b8', fan: ['#8a3a62', '#55203f'] };
+  const RIBBON = { loop: '#d81b60', inner: '#8e0e3c', tail: '#b8124f', knot: '#ec407a' };
+  const STEM = '#4f7d3a';
+  // ===== setup =====
+  const canvas = document.getElementById('bouquet');
+  const ctx = canvas.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const D2R = Math.PI / 180, TAU = Math.PI * 2;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rnd = mulberry32(7);
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const mix = (a, b, t) => {
+    const A = hex(a), B = hex(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  };
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const basis = n => {
+    let u = cross(n, [0, 0, 1]);
+    if (Math.hypot(...u) < 0.1) u = [1, 0, 0];
+    u = norm(u);
+    return [u, cross(n, u)];
+  };
+
+  let W = 400, H = 400, S = 400, ox = 0, oy = 0, dpr = 1;
+  function resize() {
+    W = Math.max(200, canvas.clientWidth);
+    H = Math.max(200, canvas.clientHeight);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    S = Math.max(180, Math.min(W * 0.92, H * 0.78, 900));
+    ox = (W - S) / 2;
+    oy = (H - S) / 2;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ===== particles (model units: flowers are 1 tall, y up, z negative = toward her) =====
+  const pieces = [];
+  // group = depth of the flower being built (null = not a flower); each flower is drawn as one unit
+  let orbitNow = SETTINGS.orbit, group = null;
+  const put = (pos, col, kind, size, rot = 0) => {
+    const p = { x: pos[0], y: pos[1], z: pos[2], col, kind, size, rot, px: 0, py: 0, pz: 0, ps: 0, k: 0,
+      g: group, layer: 1, or: orbitNow * (0.3 + 0.7 * rnd()), ow: 0.6 + 0.8 * rnd(), ph: rnd() * TAU };
+    pieces.push(p);
+  };
+  const P = (x, y) => [x, 0.5 - y];   // old picture coordinates (0–1, y down) → model coordinates
+
+  // ----- dome layout -----
+  const R = 0.26, CY = 0.09, TILT = 0.36, cT = Math.cos(TILT), sT = Math.sin(TILT), ROT = 0.35;
+  const NECK_Y = -0.3;
+  const layout = mulberry32(20261125);
+  const items = [];
+  BOUQUET.forEach(cfg => cfg.rings.forEach(ring => {
+    for (let i = 0; i < ring.count; i++) {
+      const pal = PALETTES[cfg.type];
+      const theta = (ring.offset || 0) * D2R + i * TAU / ring.count + (layout() - 0.5) * 0.18;
+      const phi = ring.phi * D2R + (ring.phi ? (layout() - 0.5) * 0.12 : 0);
+      const size = cfg.size * (0.9 + layout() * 0.2);
+      const pick = pal[Math.floor(layout() * pal.length)];
+      layout();                                   // (keeps the same layout as the old version)
+      const spin = layout() * TAU;
+      const st = Math.sin(phi), ct = Math.cos(phi), a = theta + ROT, rr = R * cfg.reach;
+      const X = rr * st * Math.cos(a), Z = rr * st * Math.sin(a), Y = rr * ct;
+      const Y2 = Y * cT + Z * sT, Z2 = Z * cT - Y * sT;
+      items.push({ type: cfg.type, c: [X, CY + Y2, Z2], n: norm([X / rr, Y2 / rr, Z2 / rr - 0.9]), size, pal: pick, spin });
+    }
+  }));
+
+  // ----- stems: from each flower down to the neck of the wrap -----
+  items.forEach(it => {
+    if (it.type === 'leaf') return;
+    const [cx, cy, cz] = it.c;
+    const ctrl = [cx * 0.35, NECK_Y + (cy - NECK_Y) * 0.5, cz * 0.5], end = [cx * 0.05, NECK_Y, -0.1];
+    for (let i = 0; i <= 22; i++) {
+      const t = i / 22, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+      put([a * cx + b * ctrl[0] + c * end[0], a * cy + b * ctrl[1] + c * end[1], a * cz + b * ctrl[2] + c * end[2]], STEM, 'dot', 0.009);
+    }
+  });
+
+  // ----- builders -----
+  const BUILD = {
+    // real lily: 6 long pointed petals, trumpet then curled-back tips, deep-pink stripe → light edges, spots, stamens
+    lily(it) {
+      const { c, size: L, pal } = it;
+      const n = norm(add(it.n, [0, 0, -1.6]));       // face her, so the 6-petal star shows
+      const [u, v] = basis(n);
+      for (let k = 0; k < 6; k++) {
+        const inner = k % 2 === 1;
+        const ang = it.spin + k * Math.PI / 3;
+        const d = add(mul(u, Math.cos(ang)), mul(v, Math.sin(ang)));
+        const side = norm(cross(n, d));
+        const rot = Math.atan2(-d[0], -d[1]);         // petal particles run along the petal
+        const Lk = L * (inner ? 0.92 : 1), wk = inner ? 0.24 : 0.18;
+        const lift = inner ? 0.006 : 0;                // inner petals sit on top of outer ones
+        const N = 14, seg = Math.max(0.015, (Lk / N) * 2.1);   // bigger, overlapping petal particles = solid petals
+        for (let i = 1; i <= N; i++) {
+          const t = i / N;
+          const centre = add(add(c, mul(d, Lk * t)), mul(n, Lk * (0.25 * t - 0.4 * t * t * t) + lift));
+          const w = Lk * wk * Math.sin(Math.PI * Math.pow(t, 0.7));
+          const along = t < 0.12 ? mix('#e6f0a0', pal.base, t / 0.12)
+            : t < 0.55 ? mix(pal.base, pal.mid, (t - 0.12) / 0.43) : mix(pal.mid, pal.edge, (t - 0.55) / 0.45);
+          const lanes = w > 0.02 ? [-0.75, -0.38, 0, 0.38, 0.75] : w > 0.009 ? [-0.6, 0, 0.6] : [0];
+          lanes.forEach(f => {
+            const shade = f === 0 ? mix(along, mix(pal.base, pal.spot, 0.25), 0.55)   // deep-pink stripe down the middle
+              : Math.abs(f) > 0.6 ? mix(along, pal.edge, 0.4) : along;
+            put(add(centre, mul(side, f * w)), shade, rnd() < SETTINGS.heartShare ? 'heart' : 'petal', seg, rot);
+          });
+          if (t > 0.18 && t < 0.45 && rnd() < 0.25)
+            put(add(add(centre, mul(side, (rnd() - 0.5) * w * 0.7)), mul(n, 0.002)), pal.spot, 'dot', 0.005);
+        }
+        const sd = norm(add(n, mul(d, 0.5)));
+        for (let i = 1; i <= 6; i++) put(add(c, mul(sd, L * 0.45 * (i / 6))), '#dcefb4', 'dot', 0.005);
+        put(add(c, mul(sd, L * 0.47)), '#9c3d1a', 'petal', 0.009, rot);
+      }
+      for (let i = 1; i <= 6; i++) put(add(c, mul(n, L * 0.5 * (i / 6))), '#b9d98a', 'dot', 0.006);
+      put(add(c, mul(n, L * 0.52)), '#9cc46a', 'dot', 0.011);
+    },
+    // thumbelina zinnia: 3 rings of real petal-shaped particles pointing outward, dark ring, gold centre
+    thumbelina(it) {
+      const { c, n, size: r } = it, [c1, c2] = it.pal;
+      const [u, v] = basis(n);
+      [{ count: 13, d: 1, col: c1 }, { count: 11, d: 0.74, col: c2 }, { count: 9, d: 0.5, col: c1 }].forEach((ring, ri) => {
+        const rr = r * ring.d;
+        for (let k = 0; k < ring.count; k++) {
+          const a = it.spin + ri * 0.31 + k * TAU / ring.count;
+          const d = add(mul(u, Math.cos(a)), mul(v, Math.sin(a)));
+          const rot = Math.atan2(-d[0], -d[1]);
+          [0.38, 0.72].forEach(f => put(add(add(c, mul(d, rr * f)), mul(n, 0.003 + ri * 0.004)), ring.col, 'petal', rr * 0.5, rot));
+        }
+      });
+      for (let k = 0; k < 10; k++) {
+        const a = k * TAU / 10;
+        put(add(add(add(c, mul(u, Math.cos(a) * r * 0.17)), mul(v, Math.sin(a) * r * 0.17)), mul(n, 0.016)), '#7a2b3a', 'dot', 0.009);
+      }
+      put(add(c, mul(n, 0.018)), '#f2b544', 'dot', 0.02);
+    },
+    // leaf: pointed blade from the dome edge, pointing outward
+    leaf(it) {
+      const { c, size: len, pal } = it;
+      const dir = norm([c[0], c[1] + 0.12, 0]), side = [-dir[1], dir[0], 0];
+      const base = add(c, mul(dir, -len * 0.35));
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14, w = len * 0.22 * Math.sin(Math.PI * Math.pow(t, 0.8));
+        const cols = Math.max(1, Math.round(w / 0.011) * 2 + 1);
+        for (let j = 0; j < cols; j++) {
+          const off = cols === 1 ? 0 : (j / (cols - 1) - 0.5) * 2 * w;
+          put(add(add(base, mul(dir, len * t)), mul(side, off)), mix(pal[0], pal[1], t), 'dot', 0.011);
+        }
+      }
+    },
+  };
+  items.forEach(it => {
+    const flower = it.type !== 'leaf';
+    group = flower ? it.c[2] : null;
+    orbitNow = flower ? SETTINGS.flowerOrbit : SETTINGS.orbit;
+    BUILD[it.type](it);
+  });
+  group = null; orbitNow = SETTINGS.orbit;
+
+  // ----- wrap & ribbon: shapes filled neatly with small dots -----
+  function inside(poly, x, y) {
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  }
+  function fill(test, box, z, colorAt, step = 0.011, size = 0.0125) {
+    const [x0, y0, x1, y1] = box;
+    for (let y = y0; y <= y1; y += step)
+      for (let x = x0; x <= x1; x += step) {
+        const jx = x + (rnd() - 0.5) * step * 0.4, jy = y + (rnd() - 0.5) * step * 0.4;
+        if (test(jx, jy)) put([jx, jy, z], colorAt(jx, jy), 'dot', size);
+      }
+  }
+  const polyTest = pts => (x, y) => inside(pts, x, y);
+  const tail  = [P(-0.045, 0.8), P(0.045, 0.8), P(0.08, 0.975), P(-0.08, 0.975)];
+  const right = [P(0.33, 0.48), P(-0.02, 0.6), P(-0.045, 0.8), P(0.045, 0.8)];
+  const left  = [P(-0.33, 0.48), P(0.04, 0.58), P(0.045, 0.8), P(-0.045, 0.8)];
+  const yT = y => clamp((0.5 - y - 0.48) / 0.32);   // 0 at the top of the wrap, 1 at the neck
+  // muted tissue fan behind the flowers, so no dark holes show between them
+  const fan = [P(-0.045, 0.8), P(-0.43, 0.37), P(-0.31, 0.25), P(-0.16, 0.31), P(0, 0.19), P(0.16, 0.31), P(0.31, 0.25), P(0.43, 0.37), P(0.045, 0.8)];
+  fill(polyTest(fan), [-0.43, -0.3, 0.43, 0.31], 0.34, (x, y) => mix(WRAP.fan[0], WRAP.fan[1], clamp((0.31 - y) / 0.6)), 0.0095, 0.0115);
+  fill(polyTest(tail),  [-0.08, -0.475, 0.08, -0.3], -0.12, () => WRAP.tail);
+  fill(polyTest(right), [-0.05, -0.3, 0.33, 0.02], -0.14, (x, y) => mix(WRAP.right[0], WRAP.right[1], yT(y)));
+  fill(polyTest(left),  [-0.33, -0.3, 0.05, 0.02], -0.16, (x, y) => mix(WRAP.left[0], WRAP.left[1], yT(y)));
+  // ribbon: tails, two loops with a dark inside, knot
+  [-1, 1].forEach(s => {
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16, x = s * (0.005 + 0.045 * t), y = NECK_Y - 0.135 * t;
+      put([x, y, -0.18], RIBBON.tail, 'dot', 0.012);
+      put([x - s * 0.01, y, -0.18], RIBBON.tail, 'dot', 0.011);
+    }
+    const cx = s * 0.04, cy = NECK_Y + 0.005, ang = s * 0.35;
+    const ell = (rx, ry) => (x, y) => {
+      const dx = x - cx, dy = y - cy, c = Math.cos(ang), sn = Math.sin(ang);
+      const qx = dx * c + dy * sn, qy = -dx * sn + dy * c;
+      return (qx * qx) / (rx * rx) + (qy * qy) / (ry * ry) <= 1;
+    };
+    const loop = ell(0.06, 0.032), hole = ell(0.03, 0.013);
+    fill((x, y) => loop(x, y) && !hole(x, y), [cx - 0.065, cy - 0.065, cx + 0.065, cy + 0.065], -0.19, () => RIBBON.loop, 0.0075, 0.0105);
+    fill(hole, [cx - 0.035, cy - 0.035, cx + 0.035, cy + 0.035], -0.19, () => RIBBON.inner, 0.0075, 0.0095);
+  });
+  fill((x, y) => (x * x) / (0.018 * 0.018) + ((y - NECK_Y) ** 2) / (0.02 * 0.02) <= 1, [-0.02, NECK_Y - 0.02, 0.02, NECK_Y + 0.02], -0.2, () => RIBBON.knot, 0.008, 0.011);
+
+  // ===== shapes =====
+  function heartPath(s) {
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.55);
+    ctx.bezierCurveTo(-s * 1.15, -s * 0.2, -s * 0.5, -s * 1.0, 0, -s * 0.38);
+    ctx.bezierCurveTo(s * 0.5, -s * 1.0, s * 1.15, -s * 0.2, 0, s * 0.55);
+    ctx.closePath();
+  }
+  function drawPiece(p) {
+    if (p.kind === 'heart') heartPath(p.ps * 0.75);
+    else if (p.kind === 'petal') { ctx.beginPath(); ctx.ellipse(0, 0, p.ps * 0.42, p.ps * 0.8, 0, 0, TAU); }
+    else { ctx.beginPath(); ctx.arc(0, 0, p.ps * 0.5, 0, TAU); }
+    ctx.fill();
+  }
+
+  // ===== falling petals & hearts, sparkles =====
+  const FALL_COLORS = ['#ff8ab6', '#ffc2d8', '#f06292', '#ffe1ec'];
+  const falling = [];
+  if (!reduce) for (let i = 0; i < 18; i++) falling.push(newFalling(true));
+  function newFalling(initial) {
+    return {
+      x: Math.random(), y: initial ? Math.random() * 1.1 - 0.1 : -0.05 - Math.random() * 0.1,
+      vy: 0.035 + Math.random() * 0.04, sway: Math.random() * TAU, rot: Math.random() * TAU,
+      vr: (Math.random() - 0.5) * 1.5, size: 0.012 + Math.random() * 0.01, heart: Math.random() < 0.4,
+      col: FALL_COLORS[Math.floor(Math.random() * FALL_COLORS.length)],
+    };
+  }
+  const sparkles = [];
+  function burst(x, y, n, spread) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = (0.3 + Math.random()) * spread;
+      sparkles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spread * 0.3, life: 0, max: 0.7 + Math.random() * 0.5,
+        size: 3 + Math.random() * 4, col: Math.random() < 0.5 ? '#fff6c9' : '#ffd1e3' });
+    }
+  }
+  function star(x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r;
+      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+
+  // ===== particles circle on their own; her swipe stirs them =====
+  let stir = 0, drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { lastX: e.clientX, t: performance.now(), moved: 0 }; });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.lastX;
+    drag.moved += Math.abs(dx);
+    drag.lastX = e.clientX;
+    stir += dx * SETTINGS.dragStir / Math.min(W, 600);
+  });
+  window.addEventListener('pointerup', e => {
+    if (!drag) return;
+    if (drag.moved < 8 && performance.now() - drag.t < 450) {
+      const rect = canvas.getBoundingClientRect();
+      burst(e.clientX - rect.left, e.clientY - rect.top, 10, S * 0.15);
+    }
+    drag = null;
+  });
+  window.addEventListener('pointercancel', () => { drag = null; });
+
+  // ===== main loop =====
+  let last = performance.now(), time = 0, started = false;
+  // the journey calls this when she taps "Now open your gift"; the button timer starts from here
+  window.__startBouquet = () => { started = true; time = 0; burst(W / 2, H / 2, 60, S * 0.35); };
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!started) { requestAnimationFrame(frame); return; }   // stay idle while the activities are on screen
+    time += dt;
+    if (!reduce) stir += SETTINGS.orbitSpeed * dt;
+
+    // the flowers stay still, facing her; each particle circles its own spot (left-right and front-back)
+    const Fn = SETTINGS.cameraDist;
+    for (const p of pieces) {
+      const a = p.ph + stir * p.ow;
+      const x = p.x + Math.cos(a) * p.or, z = p.z + Math.sin(a) * p.or;
+      const k = Fn / (Fn + z);
+      p.px = ox + S * (0.5 + x * k); p.py = oy + S * (0.5 - p.y * k); p.pz = z;
+      p.ps = p.size * S * k;
+      p.k = p.g !== null ? p.g : z;   // a flower is drawn as one unit: its dark edge first, then its petals
+    }
+    pieces.sort((a, b) => (b.k - a.k) || (a.layer - b.layer) || (b.pz - a.pz));
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    for (const p of pieces) {
+      const c = Math.cos(p.rot) * dpr, s = Math.sin(p.rot) * dpr;
+      ctx.setTransform(c, s, -s, c, p.px * dpr, p.py * dpr);
+      ctx.globalAlpha = clamp(0.9 - p.pz * 0.9, 0.55, 1);   // the back is a little dimmer
+      ctx.fillStyle = p.col;
+      drawPiece(p);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    for (let i = 0; i < falling.length; i++) {
+      const p = falling[i];
+      p.y += p.vy * dt; p.sway += dt * 1.3; p.rot += p.vr * dt;
+      if (p.y > 1.05) { falling[i] = newFalling(false); continue; }
+      ctx.save();
+      ctx.translate((p.x + Math.sin(p.sway) * 0.03) * W, p.y * H); ctx.rotate(p.rot);
+      ctx.globalAlpha = 0.8; ctx.fillStyle = p.col;
+      const s = p.size * S;
+      if (p.heart) heartPath(s * 0.8); else { ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.78, 0, 0, TAU); }
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const s = sparkles[i];
+      s.life += dt;
+      if (s.life > s.max) { sparkles.splice(i, 1); continue; }
+      s.x += s.vx * dt; s.y += s.vy * dt; s.vy += S * 0.2 * dt;
+      const k = 1 - s.life / s.max;
+      ctx.globalAlpha = k; ctx.fillStyle = s.col;
+      star(s.x, s.y, s.size * (0.5 + k));
+    }
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<script>
+{
+  // ===== ✏️ EDIT YOUR CONTENT HERE (everything she reads before the bouquet) =====
+  const CONFIG = {
+    code: '0525',                                              // the secret code, digits only
+    codeHint: 'Hint: ask the person beside you 😏',              // shows after 2 wrong tries
+    quiz: [                                                    // right = correct answer, wrong = the other choices
+      { q: 'When did we first meet?', right: 'August 1, 2026', wrong: ['July 1, 2026', 'August 6, 2026', 'August 10, 2026', 'September 1, 2026'] },
+      { q: 'What was the first food we ate together?', right: 'llaollao', wrong: ['Jollibee', 'McDo', 'Samgyupsal', 'Milk tea'] },
+      { q: 'What is the thing I like the most about you?', all: ['Your eyes', 'Your personality', 'Your height', 'Your lips'],
+        nope: "That's not the whole answer yet 😏 Pick more!" },   // all = she must select every one; nope = message if she misses some
+    ],
+    letter: {
+      greeting: 'Hi baby,',
+      body: [
+        'Actually wala ako maisip sabihin, gusto ko lang magpaimpress. HAAHHAHAHAHHAHAH',
+        'Ginagawa ko to habang masama pakiramdam kaya ikiss mo ako dapat ng sobrang dami (pwede laplap? 👉👈 HHAHAHHAHAHHA)',
+        'Pero kidding aside, I hope you like it babe.',
+        'I love you!',
+      ],
+      closing: '',          // optional line before your name, e.g. 'Love,'
+      sign: 'Xav',
+    },
+  };
+  // ===== engine =====
+  const $ = id => document.getElementById(id);
+  const journey = $('journey');
+  const STEPS = ['loading', 'verify', 'code', 'quiz', 'scratch', 'letter'];
+  const petalsEl = $('jPetals');
+  petalsEl.innerHTML = STEPS.map(() => '<span aria-hidden="true">🌸</span>').join('');
+  const petals = [...petalsEl.children];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const shake = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+  const enter = {};
+  let step = -1;
+
+  function show(i) {
+    step = i;
+    document.querySelectorAll('.j-screen').forEach(s => { s.hidden = s.dataset.step !== STEPS[i]; });
+    journey.scrollTop = 0;
+    petalsEl.setAttribute('aria-label', `Step ${i + 1} of ${STEPS.length}`);
+    enter[STEPS[i]]();
+  }
+  function done() {
+    petals[step].classList.add('on');
+    if (step + 1 < STEPS.length) setTimeout(() => show(step + 1), 450);
+    else finish();
+  }
+  function finish() {
+    journey.classList.add('done');
+    journey.setAttribute('aria-hidden', 'true');
+    if (window.__startBouquet) window.__startBouquet();
+  }
+
+  // 1. loading bar stuck at 99% → unlocks when the camera sees her smile
+  const FACE = {
+    lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js',
+    models: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/',
+    smile: 0.7,          // how sure the checker must be that she's smiling (0–1)
+  };
+  let faceReady = null;
+  const loadScript = src => new Promise((ok, fail) => {
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+  });
+  const loadFace = () => faceReady || (faceReady = (async () => {
+    if (!window.faceapi) await loadScript(FACE.lib);
+    await faceapi.nets.tinyFaceDetector.loadFromUri(FACE.models);
+    await faceapi.nets.faceExpressionNet.loadFromUri(FACE.models);
+  })());
+  loadFace().catch(() => { faceReady = null; });   // start downloading now, so it's ready at 99%
+
+  enter.loading = () => {
+    const fill = $('jBar'), pct = $('jPct'), txt = $('jLoadText'), smiled = $('jSmiled'), camBtn = $('jCamBtn');
+    const cam = $('jCam'), frameEl = $('jCamFrame'), video = $('jVideo'), meter = $('jMeter'), status = $('jCamStatus'), skip = $('jSkipCam');
+    let stream = null, looking = false, skipTimer = 0;
+    const stopCam = () => {
+      looking = false; clearTimeout(skipTimer);
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      video.srcObject = null;
+    };
+    const finishLoading = () => {
+      smiled.hidden = true; fill.style.width = '100%'; pct.textContent = '100%';
+      txt.textContent = 'Smile detected ✨ Loading complete.';
+      setTimeout(done, 1100);
+    };
+    const fallback = why => {
+      stopCam(); cam.hidden = true; camBtn.hidden = true; skip.hidden = true;
+      txt.textContent = `${why} No worries, just tap here when you smiled 😊`;
+      smiled.hidden = false;
+    };
+    const detect = async () => {
+      const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 });
+      let hits = 0;
+      looking = true;
+      while (looking) {
+        let r = null;
+        try { r = await faceapi.detectSingleFace(video, opts).withFaceExpressions(); } catch (_) {}
+        if (!looking) return;
+        const happy = r ? r.expressions.happy : 0;
+        meter.style.width = Math.round(happy * 100) + '%';
+        if (!r) { hits = 0; status.textContent = "I can't see you 👀 Look at the camera"; }
+        else if (happy >= FACE.smile) {
+          status.textContent = 'Yes! Hold that smile…';
+          if (++hits >= 2) {
+            looking = false; skip.hidden = true;
+            frameEl.classList.add('smiled'); meter.style.width = '100%';
+            status.textContent = 'Smile detected ✨ So pretty.';
+            setTimeout(() => { stopCam(); cam.hidden = true; finishLoading(); }, 1400);
+            return;
+          }
+        } else { hits = 0; status.textContent = happy > 0.25 ? 'Almost… bigger smile! 😁' : 'I see you 👀 Now smile!'; }
+        await new Promise(ok => setTimeout(ok, 150));
+      }
+    };
+    camBtn.onclick = async () => {
+      camBtn.hidden = true; cam.hidden = false; status.textContent = 'Opening camera…';
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        video.srcObject = stream; await video.play();
+      } catch (_) { return fallback('Camera is blocked 😅'); }
+      skipTimer = setTimeout(() => { skip.hidden = false; }, 20000);   // escape hatch if it never sees a smile
+      status.textContent = 'Getting ready…';
+      try { await loadFace(); } catch (_) { return fallback("The smile checker didn't load 😅"); }
+      status.textContent = 'Now smile for me 😊';
+      detect();
+    };
+    skip.onclick = () => fallback('');
+    smiled.onclick = finishLoading;
+
+    const t0 = performance.now(), dur = 3200;
+    const tick = now => {
+      const t = Math.min(1, (now - t0) / dur), v = Math.floor(99 * (1 - Math.pow(1 - t, 3)));
+      fill.style.width = v + '%'; pct.textContent = v + '%';
+      if (t < 1) return requestAnimationFrame(tick);
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        txt.textContent = 'Stuck at 99% 😤 The system needs to see you smile first.';
+        camBtn.hidden = false;
+      } else fallback('Stuck at 99% 😤');
+    };
+    requestAnimationFrame(tick);
+  };
+
+  // 2. "Are you Yam?" verification
+  enter.verify = () => {
+    $('jV2').onclick = e => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.a === 'yes') {   // wrong answer: she has to pick "No"
+        b.disabled = true; shake(b);
+        $('jV2Msg').textContent = 'Wrong answer 😤 Try again';
+        return;
+      }
+      $('jV2').querySelectorAll('button').forEach(x => { x.disabled = true; });
+      $('jV2Msg').textContent = 'Syempre hindi, ang cute cute cute na cute and gandang ganda na maganda yan e 💖';
+      setTimeout(done, 4000);
+    };
+  };
+
+  // 3. secret code
+  enter.code = () => {
+    const dots = $('jDots'), pad = $('jPad'), msg = $('jCMsg'), hint = $('jHint');
+    const len = CONFIG.code.length;
+    let typed = '', tries = 0, locked = false;
+    const draw = () => { dots.innerHTML = Array.from({ length: len }, (_, i) => `<span class="${i < typed.length ? 'on' : ''}"></span>`).join(''); };
+    pad.innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', ''].map(k =>
+      k ? `<button type="button" data-k="${k}" aria-label="${k === '⌫' ? 'Delete' : k}">${k}</button>` : '<span></span>').join('');
+    draw();
+    const press = k => {
+      if (locked) return;
+      if (k === '⌫') typed = typed.slice(0, -1); else if (typed.length < len) typed += k;
+      msg.textContent = ''; draw();
+      if (typed.length < len) return;
+      if (typed === CONFIG.code) {
+        locked = true; msg.textContent = 'Access granted 🔓';
+        document.removeEventListener('keydown', onKey);
+        setTimeout(done, 1000);
+        return;
+      }
+      tries++; locked = true; shake(dots); msg.textContent = 'Wrong code 😤 Try again';
+      if (tries >= 2) { hint.textContent = CONFIG.codeHint; hint.hidden = false; }
+      if (tries >= 5) hint.textContent = `Psst… it's ${CONFIG.code} 🤫`;
+      setTimeout(() => { typed = ''; locked = false; draw(); }, 500);
+    };
+    const onKey = e => { if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); };
+    document.addEventListener('keydown', onKey);
+    pad.onclick = e => { const b = e.target.closest('button'); if (b) press(b.dataset.k); };
+  };
+
+  // 4. quiz
+  enter.quiz = () => {
+    const q = $('jQ'), opts = $('jOpts'), msg = $('jQMsg'), count = $('jQCount');
+    const WRONG = ['Try again 😤', 'Hmm? 🤨', 'Are you sure about that? 😤'];
+    let qi = 0;
+    const render = () => {
+      const item = CONFIG.quiz[qi];
+      count.textContent = `Question ${qi + 1} of ${CONFIG.quiz.length}`;
+      q.textContent = item.q; msg.textContent = '';
+      if (item.all) {   // select-all question
+        opts.innerHTML = '<p class="j-count">You can pick more than one</p>' +
+          shuffle(item.all).map(t => `<button type="button" class="j-opt pick" aria-pressed="false">${esc(t)}</button>`).join('') +
+          '<button type="button" class="j-btn" id="jQSubmit">That\'s my answer</button>';
+        return;
+      }
+      opts.innerHTML = shuffle([[item.right, 1], ...item.wrong.map(w => [w, 0])])
+        .map(([t, r]) => `<button type="button" class="j-opt" data-r="${r}">${esc(t)}</button>`).join('');
+    };
+    opts.onclick = e => {
+      const item = CONFIG.quiz[qi];
+      if (item.all) {
+        const pick = e.target.closest('.pick');
+        if (pick && !pick.disabled) {
+          pick.setAttribute('aria-pressed', pick.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+          msg.textContent = ''; return;
+        }
+        if (e.target.id !== 'jQSubmit' || e.target.disabled) return;
+        if (opts.querySelector('.pick[aria-pressed="false"]')) { msg.textContent = item.nope || 'Not quite 😏'; shake(opts); return; }
+        opts.querySelectorAll('.pick').forEach(x => x.classList.add('right'));
+        opts.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        msg.textContent = "Correct! It's ALL of them 💖";
+        setTimeout(() => { qi++; if (qi < CONFIG.quiz.length) render(); else done(); }, 1300);
+        return;
+      }
+      const b = e.target.closest('.j-opt'); if (!b || b.disabled) return;
+      if (b.dataset.r === '1') {
+        b.classList.add('right'); opts.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        msg.textContent = 'Correct! 💖';
+        setTimeout(() => { qi++; if (qi < CONFIG.quiz.length) render(); else done(); }, 900);
+      } else {
+        b.classList.add('wrong'); b.disabled = true; shake(b);
+        msg.textContent = CONFIG.quiz[qi].nope || WRONG[Math.floor(Math.random() * WRONG.length)];
+      }
+    };
+    render();
+  };
+
+  // 6. scratch card: 3 matching bouquets win
+  enter.scratch = () => {
+    const grid = $('jScratch'), msg = $('jSMsg'), claim = $('jClaim'), all = $('jRevealAll');
+    grid.innerHTML = shuffle(['💐', '💐', '💐', '🌷', '🌻', '🌸'])
+      .map(s => `<div class="j-cell" data-s="${s}"><span aria-hidden="true">${s}</span><canvas aria-label="Scratch area"></canvas></div>`).join('');
+    let wins = 0, won = false;
+    const reveals = [];
+    const win = () => {
+      if (won) return; won = true;
+      msg.textContent = '3 matching flowers! 🎉 You won: flowers for you 💐';
+      claim.hidden = false; all.hidden = true;
+    };
+    grid.querySelectorAll('.j-cell').forEach(cell => {
+      const cv = cell.querySelector('canvas'), c = cv.getContext('2d', { willReadFrequently: true });
+      const r = cell.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.max(1, Math.round(r.width * d)); cv.height = Math.max(1, Math.round(r.height * d));
+      const g = c.createLinearGradient(0, 0, cv.width, cv.height);
+      g.addColorStop(0, '#cfc6d3'); g.addColorStop(0.5, '#f4eef5'); g.addColorStop(1, '#b3a7b9');
+      c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+      c.fillStyle = 'rgba(110, 80, 110, 0.55)'; c.font = `${24 * d}px sans-serif`;
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('✦', cv.width / 2, cv.height / 2);
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.strokeStyle = '#000';
+      c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 28 * d;
+      let down = false, lx = 0, ly = 0, moves = 0, open = false;
+      const reveal = () => {
+        if (open) return; open = true; cell.classList.add('open');
+        if (cell.dataset.s === '💐' && ++wins === 3) win();
+      };
+      reveals.push(reveal);
+      const check = () => {
+        const px = c.getImageData(0, 0, cv.width, cv.height).data;
+        let clear = 0, n = 0;
+        for (let i = 3; i < px.length; i += 64) { n++; if (px[i] < 40) clear++; }
+        if (clear / n > 0.45) reveal();
+      };
+      const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * d, (e.clientY - b.top) * d]; };
+      cv.addEventListener('pointerdown', e => {
+        down = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+        [lx, ly] = pos(e); c.beginPath(); c.arc(lx, ly, 14 * d, 0, Math.PI * 2); c.fill();
+      });
+      cv.addEventListener('pointermove', e => {
+        if (!down) return;
+        const [x, y] = pos(e); c.beginPath(); c.moveTo(lx, ly); c.lineTo(x, y); c.stroke(); lx = x; ly = y;
+        if (++moves % 6 === 0) check();
+      });
+      const up = () => { if (down) { down = false; check(); } };
+      cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    });
+    all.onclick = () => reveals.forEach(f => f());
+    claim.onclick = () => { claim.disabled = true; done(); };
+  };
+
+  // 7. love letter → bouquet
+  enter.letter = () => {
+    const L = CONFIG.letter, letter = $('jLetter');
+    letter.innerHTML = `<p class="j-greet">${esc(L.greeting)}</p>${L.body.map(p => `<p>${esc(p)}</p>`).join('')}` +
+      (L.closing ? `<p class="j-close">${esc(L.closing)}</p>` : '') + `<p class="j-sign">${esc(L.sign)}</p>` +
+      `<button type="button" class="j-btn" id="jGift">Now open your gift 💐</button>`;
+    $('jSeal').onclick = () => {
+      $('jEnv').classList.add('open'); $('jSealHint').hidden = true;
+      setTimeout(() => { $('jEnvWrap').hidden = true; $('jLetterIntro').hidden = true; letter.hidden = false; letter.classList.add('in'); }, 1100);
+    };
+    letter.onclick = e => { if (e.target.id === 'jGift') { e.target.disabled = true; done(); } };
+  };
+
+  show(0);
+}
+</script>
+
+</body>
+</html>
